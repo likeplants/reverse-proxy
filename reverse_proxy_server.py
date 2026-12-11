@@ -115,6 +115,10 @@ app.add_middleware(HTTPSRedirectMiddleware)
 settings = import_python_file("settings.py")
 url2client = get_clients(settings.url2port)
 
+default_client = httpx.AsyncClient(
+    base_url=f"http://127.0.0.1:{settings.default_port:04d}/",
+    timeout=60.0,
+)
 
 @limiter.limit("120/minute")
 async def _reverse_proxy(request: Request):
@@ -126,8 +130,14 @@ async def _reverse_proxy(request: Request):
     )
 
     domain = request.url.hostname
-
-    if domain not in url2client:
+    
+    if domain is None:
+        client = default_client
+    
+    elif domain in url2client:
+        client = url2client[domain]
+    
+    else:
         return JSONResponse(
             status_code=400,
             content={

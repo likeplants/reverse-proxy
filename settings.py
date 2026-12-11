@@ -1,5 +1,6 @@
 SSLFOLDER = "reverse-proxy"
 default_port = 8002
+REDIRECT_TO_HTTPS = True
 servers = [
     {"port": 8080, "ssl": False},
     {"port": 8443, "ssl": True},

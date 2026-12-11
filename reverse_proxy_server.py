@@ -274,37 +274,38 @@ async def redirect_to_https(request: Request):
 if __name__ == "__main__":
     import multiprocessing
 
-    # HTTPS Server
-    https_process = multiprocessing.Process(
-        target=uvicorn.run,
-        args=(app,),
-        kwargs={
+    processes = []
+
+    for server in settings.servers:
+        ssl = server["ssl"]
+
+        target_app = app if ssl else redirect_app
+
+        kwargs = {
             "host": "0.0.0.0",
-            "port": 8443,
-            "ssl_keyfile": (
-                f"/etc/letsencrypt/live/"
-                f"{settings.SSLFOLDER}/privkey.pem"
-            ),
-            "ssl_certfile": (
-                f"/etc/letsencrypt/live/"
-                f"{settings.SSLFOLDER}/fullchain.pem"
-            ),
-        },
-    )
+            "port": server["port"],
+        }
 
-    # HTTP Server (for redirection)
-    http_process = multiprocessing.Process(
-        target=uvicorn.run,
-        args=(redirect_app,),
-        kwargs={
-            "host": "0.0.0.0",
-            "port": 80,
-        },
-    )
+        if ssl:
+            kwargs.update({
+                "ssl_keyfile": (
+                    f"/etc/letsencrypt/live/"
+                    f"{settings.SSLFOLDER}/privkey.pem"
+                ),
+                "ssl_certfile": (
+                    f"/etc/letsencrypt/live/"
+                    f"{settings.SSLFOLDER}/fullchain.pem"
+                ),
+            })
 
-    https_process.start()
+        process = multiprocessing.Process(
+            target=uvicorn.run,
+            args=(target_app,),
+            kwargs=kwargs,
+        )
 
-    http_process.start()
+        process.start()
+        processes.append(process)
 
-    https_process.join()
-    http_process.join()
+    for process in processes:
+        process.join()

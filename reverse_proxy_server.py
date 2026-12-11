@@ -279,7 +279,14 @@ if __name__ == "__main__":
     for server in settings.servers:
         ssl = server["ssl"]
 
-        target_app = app if ssl else redirect_app
+        if ssl:
+            target_app = app
+        
+        elif settings.REDIRECT_TO_HTTPS:
+            target_app = redirect_app
+        
+        else:
+            target_app = app
 
         kwargs = {
             "host": "0.0.0.0",

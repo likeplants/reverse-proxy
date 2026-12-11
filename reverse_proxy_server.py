@@ -109,9 +109,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.add_middleware(HTTPSRedirectMiddleware)
-
-
 settings = import_python_file("settings.py")
 url2client = get_clients(settings.url2port)
 
